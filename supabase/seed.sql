@@ -113,11 +113,13 @@ values (
 
 insert into public.etapas_convocatoria (nombre, fechas_texto, orden) values
   ('Lanzamiento y Convocatoria', '4 – 18 dic', 1),
-  ('Preselección', '21 – 22 dic', 2),
-  ('Bootcamps + Encuentros híbridos', '11 – 15 ene 2027', 3),
-  ('Presentación Pitch', '12 – 15 ene 2027', 4),
-  ('Ceremonia de ganadores', '19 ene 2027', 5),
-  ('Incubación – plan de inversión', '19 ene – 15 jul 2027', 6);
+  ('Entrevistas a preseleccionados', '21 – 22 dic', 2),
+  ('Comité de elección', '23 dic', 3),
+  ('Reconocimiento a seleccionados', '29 dic', 4),
+  ('Bootcamps + Encuentros híbridos', '11 – 15 ene 2027', 5),
+  ('Presentación Pitch', '12 – 15 ene 2027', 6),
+  ('Ceremonia de ganadores', '19 ene 2027', 7),
+  ('Incubación – plan de inversión', '19 ene – 15 jul 2027', 8);
 
 -- Resultados del programa: ciclo actual (4.0) vs. histórico acumulado.
 
