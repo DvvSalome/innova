@@ -710,7 +710,7 @@
   }
   .img-lightbox .lb-tip{ position:fixed; left:50%; bottom:14px; transform:translateX(-50%); font-size:12px; color:#fff; opacity:.8; pointer-events:none; }
   @keyframes catFadeIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
-  .etype-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px 20px; margin:0 0 26px; }
+  .etype-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px 20px; margin:0 0 26px; }
   .etype-head{ display:flex; align-items:center; justify-content:center; gap:10px; padding:16px 20px; border-radius:100px; color:#fff; font-weight:800; font-size:14.5px; text-align:center; }
   .etype-head svg{ width:20px; height:20px; flex-shrink:0; }
   .etype-head.teal{ background:linear-gradient(135deg,#1B8F82,#2BB5A6); }
@@ -718,7 +718,12 @@
   .etype-body{ margin-top:14px; border:1.5px solid; border-radius:18px; padding:22px 20px; font-size:13.5px; line-height:1.65; color:var(--ink); text-align:center; background:var(--paper); }
   .etype-body.teal{ border-color:#2BB5A6; }
   .etype-body.green{ border-color:#A9CF38; }
-  @media (max-width:640px){ .etype-grid{ grid-template-columns:1fr; } }
+  .etype-grid > div{ display:flex; flex-direction:column; }
+  .etype-body{ flex:1; display:flex; align-items:center; justify-content:center; }
+  .etype-body.purple{ font-size:13px; }
+  .etype-head.purple{ background:linear-gradient(135deg,#7B236E,#9A3C8B); }
+  .etype-body.purple{ border-color:#9A3C8B; }
+  @media (max-width:900px){ .etype-grid{ grid-template-columns:1fr; } }
 </style>
 <script src="supabase-config.js"></script>
 <script src="sitio-datos.js" defer></script>
@@ -766,7 +771,7 @@
             <li>Persona mayor de edad.</li>
             <li>Tener un emprendimiento en funcionamiento con una antigüedad de más de 6 meses establecido en uno de los municipios donde opera Triple A.</li>
             <li>El domicilio debe estar registrado en uno de los municipios donde opera Triple A.</li>
-            <li>Pertenecer a una de las categorías de emprendimientos verdes.</li>
+            <li>Pertenecer a una de las categorías: Emprendimiento Verde, Negocio Verde o Emprendimiento con Impacto social.</li>
           </ul>
         </div>
         <div class="req-col">
@@ -798,6 +803,13 @@
             <span>Negocios Verdes Avalados</span>
           </div>
           <div class="etype-body green">Negocios conformados que cuentan con operaciones comerciales y cumplen con los criterios de los negocios verdes.</div>
+        </div>
+        <div>
+          <div class="etype-head purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Emprendimientos con Impacto social</span>
+          </div>
+          <div class="etype-body purple">Iniciativas que, a través de un modelo de negocio sostenible, resuelven problemas sociales de sus comunidades: generan ingresos y empleo digno, promueven la inclusión de poblaciones vulnerables (mujeres, jóvenes, personas con discapacidad, población migrante o víctima) y mejoran el acceso a educación, salud, cultura y servicios básicos. Su impacto debe poder medirse y mantenerse en el tiempo.</div>
         </div>
       </div>
       <p style="font-size:14.5px; line-height:1.75; color:var(--muted); margin:0 0 14px;">Emprendimientos y/o negocios verdes comerciales, productivos, de servicios, de artes u oficios con impacto socioambiental: desarrollo de actividades que incentiven la participación ciudadana en torno al cuidado del medio ambiente, teniendo en cuenta las problemáticas presentadas en su sector en cuanto al manejo y disposición de los residuos sólidos, cuerpos de agua, saneamiento, reciclaje y reutilización de residuos, y proyectos enmarcados en economía circular. Cada emprendimiento postulado deberá apuntarle al cumplimiento de alguno de los ODS.</p>
@@ -850,7 +862,7 @@
     <div class="nos-sec" data-reveal style="margin:46px 0;">
       <h4 style="font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 16px;">Anexos</h4>
       <div class="anexos-grid">
-        <a class="anexo-card" href="https://www.innovasocial.co/files_web/terminos-de-referencia-innova-social.pdf" target="_blank" rel="noopener noreferrer">
+        <a class="anexo-card" href="assets/terminos-de-referencia-innova-social-5.pdf" target="_blank" rel="noopener noreferrer">
           <span class="anexo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
           <span class="anexo-info"><b>Términos de referencia</b><small>PDF · Descargar</small></span>
         </a>
