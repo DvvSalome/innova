@@ -137,7 +137,7 @@
   /* ===== SECTIONS ===== */
   section{ padding:58px 0; }
   .sec-head{ max-width:600px; margin-bottom:28px; }
-  .sec-head h2{ font-size:clamp(26px,3.2vw,38px); font-weight:800; margin-top:9px; }
+  .sec-head h2{ font-size:clamp(26px,3.2vw,38px); font-weight:800; margin-top:9px; text-wrap:balance; }
   .sec-head p{ color:var(--muted); font-size:15px; margin:8px 0 0; }
   .ch{ display:inline-block; opacity:0; transform:translateY(.5em) rotate(4deg); transition:opacity .5s, transform .6s cubic-bezier(.16,.84,.3,1); }
   .in .ch, .split-done .ch{ opacity:1; transform:none; }
@@ -664,7 +664,7 @@
 
 <section id="beneficios">
   <div class="wrap">
-    <div class="sec-head" data-reveal>
+    <div class="sec-head" style="max-width:none;" data-reveal>
       <span class="eyebrow">Por qué participar</span>
       <h2 data-split>Lo que gana tu emprendimiento</h2>
     </div>
@@ -1046,7 +1046,7 @@
     const words = h.textContent.split(' ');
     h.innerHTML = words.map(w =>
       `<span style="display:inline-block;white-space:nowrap">${[...w].map(c => `<span class="ch">${c}</span>`).join('')}</span>`
-    ).join('<span class="ch" style="white-space:pre"> </span>');
+    ).join(' ');
     [...h.querySelectorAll('.ch')].forEach((c,i) => c.style.transitionDelay = (i * 0.018) + 's');
   });
 
