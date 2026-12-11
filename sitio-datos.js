@@ -149,6 +149,34 @@
       .catch(function () {});
   }
 
+
+  /* ---------- Casos reales del inicio (sección «Esto no es una promesa») ---------- */
+  var casSec = document.querySelector('#beneficiarios .sec-head');
+  if (casSec) {
+    q('configuracion?select=valor&clave=eq.sitio_casos')
+      .then(function (rows) {
+        var v = rows && rows[0] && rows[0].valor;
+        if (!v || typeof v !== 'object') return;
+        var eb = casSec.querySelector('.eyebrow'), h2 = casSec.querySelector('h2'), p = casSec.querySelector('p');
+        if (v.eyebrow && eb) eb.textContent = v.eyebrow;
+        if (v.texto && p) p.textContent = v.texto;
+        if (v.titulo && h2) {
+          h2.removeAttribute('data-split'); h2.textContent = v.titulo;
+        }
+        var boxes = document.querySelectorAll('#beneficiarios .proof-stats .pstat');
+        (v.stats || []).slice(0, boxes.length).forEach(function (s, i) {
+          var b = boxes[i].querySelector('b'), sp = boxes[i].querySelector('span');
+          var n = Number(s.valor); if (!isFinite(n)) return;
+          b.dataset.count = String(n);
+          b.dataset.format = s.formato === 'dinero' ? 'money' : '';
+          b.dataset.suffix = s.formato === 'porcentaje' ? '%' : '';
+          b.textContent = s.formato === 'dinero' ? '$' + n.toLocaleString('es-CO') : (numero(n) + (s.formato === 'porcentaje' ? '%' : ''));
+          if (s.etiqueta && sp) sp.textContent = s.etiqueta;
+        });
+      })
+      .catch(function () {});
+  }
+
   /* ---------- Resultados del programa ---------- */
   var resBox = document.querySelector('[data-resultados]');
   if (resBox) {

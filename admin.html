@@ -670,6 +670,20 @@
           <table class="mini-table" id="tablaModeloP"></table>
           <p class="muted" style="font-size:12.5px; margin:12px 0 0;">I y A: suma de los cuatro criterios de la rúbrica (1 a 5 cada uno) ÷ 20 × 100. Si I y A difieren en más de 25 puntos, la postulación se marca para revisarla en conjunto. Los empates en el puntaje global se resuelven en reunión y se registran en la ficha de la postulación.</p>
         </div>
+        <div class="card" style="padding:20px; margin-top:16px;" id="cardCasos">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div><h4 style="margin:0 0 4px; font-size:14px;">Casos reales del inicio</h4><p class="muted" style="font-size:12.5px; margin:0;">Texto y cifras de la sección «Esto no es una promesa. Ya pasó.» de la página de inicio.</p></div>
+            <button class="btn solid" id="btnSaveCasos" type="button">Guardar sección</button>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="casEyebrow">Etiqueta superior</label><input type="text" id="casEyebrow" maxlength="80"></div>
+            <div class="field"><label for="casTitulo">Título</label><input type="text" id="casTitulo" maxlength="120"></div>
+          </div>
+          <div class="field" style="margin-top:12px;"><label for="casTexto">Texto</label><textarea id="casTexto" rows="3" maxlength="400"></textarea></div>
+          <h4 style="margin:18px 0 8px; font-size:13px;">Cifras (4)</h4>
+          <div id="casStats"></div>
+          <p class="save-status" id="casStatus" style="margin-top:10px;"></p>
+        </div>
       </section>
 
       <!-- ============ AYUDA ============ -->
@@ -2491,7 +2505,36 @@
     if (r.error) { toast('No se pudo guardar: ' + r.error.message); return; }
     S.pesos = valor; sumaPesos(); toast('Pesos guardados: el ranking se recalcula al instante'); $('pesosStatus').textContent = 'Guardado. Suma: 100 %';
   });
-  CARGAS.configuracion = loadConfig;
+
+  // ---------- CASOS REALES DEL INICIO ----------
+  const CAS_DEF = { eyebrow: 'Casos reales · Edición 4.0', titulo: 'Esto no es una promesa. Ya pasó.', texto: 'Diez emprendimientos del Atlántico ya recibieron capital, mentoría y nueve meses de acompañamiento — y hoy tienen ventas, clientes y empleos nuevos que lo demuestran.',
+    stats: [{ valor: 99888140, formato: 'dinero', etiqueta: 'Capital de inversión entregado' }, { valor: 10, formato: 'numero', etiqueta: 'Emprendimientos ganadores incubados' }, { valor: 87, formato: 'porcentaje', etiqueta: 'Crecimiento en ventas del portafolio' }, { valor: 72, formato: 'numero', etiqueta: 'Postulaciones válidas (120% de la meta)' }] };
+  function pintarCasos(v){
+    v = Object.assign({}, CAS_DEF, v || {});
+    $('casEyebrow').value = v.eyebrow || ''; $('casTitulo').value = v.titulo || ''; $('casTexto').value = v.texto || '';
+    const st = (v.stats && v.stats.length ? v.stats : CAS_DEF.stats).concat(CAS_DEF.stats).slice(0, 4);
+    $('casStats').innerHTML = st.map((x, i) => '<div class="grid2 g3" style="margin-bottom:10px;">'
+      + '<div class="field"><label for="casV' + i + '">Cifra ' + (i + 1) + '</label><input type="number" id="casV' + i + '" min="0" step="1" value="' + esc(x.valor) + '"></div>'
+      + '<div class="field"><label for="casF' + i + '">Formato</label><select id="casF' + i + '"><option value="numero"' + (x.formato === 'numero' ? ' selected' : '') + '>Número</option><option value="porcentaje"' + (x.formato === 'porcentaje' ? ' selected' : '') + '>Porcentaje (%)</option><option value="dinero"' + (x.formato === 'dinero' ? ' selected' : '') + '>Dinero ($)</option></select></div>'
+      + '<div class="field"><label for="casE' + i + '">Descripción</label><input type="text" id="casE' + i + '" maxlength="80" value="' + esc(x.etiqueta) + '"></div></div>').join('');
+  }
+  async function loadCasos(){
+    const r = await sb.from('configuracion').select('valor').eq('clave', 'sitio_casos').maybeSingle();
+    pintarCasos(!r.error && r.data ? r.data.valor : null);
+    $('casStatus').textContent = r.error ? 'No se pudo leer lo guardado: se muestran los textos actuales del sitio.' : '';
+  }
+  $('btnSaveCasos').addEventListener('click', async () => {
+    const stats = [0, 1, 2, 3].map(i => ({ valor: Math.max(0, Number($('casV' + i).value) || 0), formato: $('casF' + i).value, etiqueta: $('casE' + i).value.trim() }));
+    if (stats.some(x => !x.etiqueta)) { toast('Cada cifra necesita su descripción'); return; }
+    const valor = { eyebrow: $('casEyebrow').value.trim(), titulo: $('casTitulo').value.trim(), texto: $('casTexto').value.trim(), stats };
+    if (!valor.titulo) { toast('El título no puede quedar vacío'); return; }
+    const b = $('btnSaveCasos'); b.disabled = true; $('casStatus').textContent = 'Guardando…';
+    const r = await sb.from('configuracion').upsert({ clave: 'sitio_casos', valor, updated_at: new Date().toISOString() });
+    b.disabled = false;
+    if (r.error) { $('casStatus').textContent = 'No se pudo guardar: ' + r.error.message; toast('No se pudo guardar'); return; }
+    toast('Sección guardada: ya se ve en el inicio'); $('casStatus').textContent = 'Guardado.';
+  });
+  CARGAS.configuracion = async () => { await loadConfig(); await loadCasos(); };
 
   // ---------- AYUDA ----------
   function renderAyuda(){
