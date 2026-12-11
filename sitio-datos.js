@@ -102,8 +102,13 @@
             + '<div class="meta"><span>' + esc(m.autor || 'Innova Social') + '</span><span>' + esc(fechaCorta(m.fecha_publicacion)) + '</span></div>'
             + '</div></a>';
         }).join('');
-        gallery.querySelectorAll('img[data-local]').forEach(function (img) {
-          img.addEventListener('error', function () { img.src = locales[img.getAttribute('data-local')]; }, { once: true });
+        // Si una foto no carga: se usa la que ya venía en la página y, si no hay, un fondo liso en vez de la imagen rota con su texto.
+        gallery.querySelectorAll('a.gcard img').forEach(function (img) {
+          img.addEventListener('error', function () {
+            var local = locales[img.getAttribute('data-local')];
+            if (local && img.getAttribute('src') !== local) { img.src = local; return; }
+            var ph = document.createElement('div'); ph.className = 'gcard-ph'; img.replaceWith(ph);
+          });
         });
         gallery.scrollLeft = 0;
         gallery.dispatchEvent(new Event('scroll'));
