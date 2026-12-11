@@ -657,7 +657,7 @@
         </div>
         <div class="card" style="padding:20px; margin-bottom:16px;">
           <h4 style="margin:0 0 6px; font-size:14px;">Puntaje global = w<sub>P</sub>·P + w<sub>J1</sub>·J1 + w<sub>J2</sub>·J2</h4>
-          <p class="muted" style="font-size:12.5px; margin:0 0 14px;">Los pesos deben sumar 100 %. Por defecto 40 / 30 / 30 (pendiente de confirmar por el equipo; la alternativa es un tercio cada uno).</p>
+          <p class="muted" style="font-size:12.5px; margin:0 0 14px;">Los pesos deben sumar 100 %. <b id="pesosActuales"></b></p>
           <div class="grid2 g3">
             <div class="field"><label for="wP">Plataforma (P) %</label><input type="number" id="wP" min="0" max="100" step="1"></div>
             <div class="field"><label for="wI" id="wILabel">Jurado 1 %</label><input type="number" id="wI" min="0" max="100" step="1"></div>
@@ -2473,7 +2473,14 @@
     $('wILabel').textContent = J1().nombre + ' %'; $('wALabel').textContent = J2().nombre + ' %';
     sumaPesos();
   }
-  function sumaPesos(){ const s = ['wP', 'wI', 'wA'].reduce((a, k) => a + (Number($(k).value) || 0), 0); $('pesosStatus').textContent = 'Suma: ' + s + ' %' + (s === 100 ? '' : ' — debe ser 100 %'); return s; }
+  function sumaPesos(){
+    const v = ['wP', 'wI', 'wA'].map(k => Number($(k).value) || 0), s = v[0] + v[1] + v[2];
+    $('pesosStatus').textContent = 'Suma: ' + s + ' %' + (s === 100 ? '' : ' — debe ser 100 %');
+    const g = [S.pesos.plataforma, S.pesos[J1().clave] || 0, S.pesos[J2().clave] || 0].map(x => Math.round(x * 100));
+    const igual = g[0] === v[0] && g[1] === v[1] && g[2] === v[2];
+    $('pesosActuales').textContent = 'Pesos actuales: ' + v.join(' / ') + ' (plataforma / ' + J1().nombre + ' / ' + J2().nombre + ')' + (igual ? '.' : ' — sin guardar; los guardados son ' + g.join(' / ') + '.');
+    return s;
+  }
   ['wP', 'wI', 'wA'].forEach(k => $(k).addEventListener('input', sumaPesos));
   $('btnSavePesos').addEventListener('click', async () => {
     if (sumaPesos() !== 100) { toast('Los pesos deben sumar 100 %'); return; }
@@ -2482,7 +2489,7 @@
     valor[J2().clave] = Number($('wA').value) / 100;
     const r = await sb.from('configuracion').upsert({ clave: 'pesos', valor, updated_at: new Date().toISOString() });
     if (r.error) { toast('No se pudo guardar: ' + r.error.message); return; }
-    S.pesos = valor; toast('Pesos guardados: el ranking se recalcula al instante'); $('pesosStatus').textContent = 'Guardado. Suma: 100 %';
+    S.pesos = valor; sumaPesos(); toast('Pesos guardados: el ranking se recalcula al instante'); $('pesosStatus').textContent = 'Guardado. Suma: 100 %';
   });
   CARGAS.configuracion = loadConfig;
 
