@@ -15,7 +15,7 @@ export async function build({ extra = [], hasta = null } = {}) {
   for (const f of files) {
     const sql = readFileSync(path.join(MIG, f), 'utf8');
     try { await db.exec(sql); applied.push({ f, ok: true }); }
-    catch (e) { applied.push({ f, ok: false, err: e.message }); }
+    catch (e) { applied.push({ f, ok: false, err: e.message }); await db.exec('rollback').catch(() => {}); }
   }
   // Supabase otorga de fábrica los privilegios de tabla a anon/authenticated;
   // lo que restringe de verdad es RLS. Sin esto, todo falla por GRANT y la

@@ -617,7 +617,7 @@
         <div class="view-head">
           <div><h2>Correos enviados</h2><p>Registro de cada correo automático: aviso al programa, confirmación al postulante, bienvenida de ganadores e invitaciones del equipo.</p></div>
           <div class="toolbar-row">
-            <select id="correosFiltro" aria-label="Tipo de correo"><option value="">Todos</option><option value="nueva_postulacion">Aviso al programa</option><option value="confirmacion_postulante">Confirmación al postulante</option><option value="bienvenida_ganador">Bienvenida de ganador</option><option value="invitacion_equipo">Invitación al equipo</option></select>
+            <select id="correosFiltro" aria-label="Tipo de correo"><option value="">Todos</option><option value="nueva_postulacion">Aviso al programa</option><option value="confirmacion_postulante">Confirmación al postulante</option><option value="bienvenida_preseleccionado">Bienvenida de preseleccionado</option><option value="bienvenida_ganador">Bienvenida de ganador</option><option value="invitacion_equipo">Invitación al equipo</option></select>
             <button class="btn ghost" id="btnRecargarCorreos">Actualizar</button>
           </div>
         </div>
@@ -722,8 +722,9 @@
 
       <div class="form-sec">
         <h4>2. ¿Quién lo ve?</h4>
-        <p class="hint">Solo lo ven los beneficiarios con cuenta (ganadores autorizados) y el equipo.</p>
+        <p class="hint">Solo lo ven las cuentas autorizadas según la audiencia que elijas, y el equipo.</p>
         <div class="grid2">
+          <div class="field"><label for="cursoAud">Audiencia</label><select id="cursoAud"><option value="ganador">Solo ganadores</option><option value="preseleccionado">Solo preseleccionados</option><option value="ambos">Preseleccionados y ganadores</option></select></div>
           <div class="field"><label for="cursoVis">Visibilidad</label><select id="cursoVis"><option value="todos">Todos los beneficiarios</option><option value="cohorte">Una cohorte</option><option value="emprendimiento">Un emprendimiento</option></select></div>
           <div class="field" id="cursoCohorteF" hidden><label for="cursoCohorte">Cohorte</label><input type="text" id="cursoCohorte" value="5.0" placeholder="5.0"></div>
           <div class="field" id="cursoEmpF" hidden><label for="cursoEmp">Emprendimiento</label><select id="cursoEmp"><option value="">— Elige un ganador —</option></select><span class="hint" id="cursoEmpHint" style="font-size:12px;"></span></div>
@@ -875,7 +876,7 @@
     jurados: [{ clave: 'jurado_1', nombre: 'Jurado 1', orden: 1 }, { clave: 'jurado_2', nombre: 'Jurado 2', orden: 2 }],
     misEvals: {}, partPage: 0, cargado: {}
   };
-  const ROLES = { admin: 'Administrador', editor: 'Editor', evaluador: 'Evaluador', beneficiario: 'Beneficiario', pendiente: 'Sin acceso' };
+  const ROLES = { admin: 'Administrador', editor: 'Editor', evaluador: 'Evaluador', beneficiario: 'Beneficiario (ganador)', preseleccionado: 'Preseleccionado', pendiente: 'Sin acceso' };
   // Los jurados son datos, no código: la clave (jurado_1) es estable y el nombre
   // visible lo edita un admin, para reusar la plataforma en otra convocatoria.
   const J = (orden) => S.jurados.find(j => j.orden === orden) || { clave: 'jurado_' + orden, nombre: 'Jurado ' + orden, orden };
@@ -1001,8 +1002,8 @@
     const { data: perfil, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
     if (error || !perfil || !['admin', 'editor', 'evaluador'].includes(perfil.role)) {
       await sb.auth.signOut();
-      showLogin(perfil && perfil.role === 'beneficiario'
-        ? 'Esta cuenta es de beneficiario. Entra por «Mis cursos» (acceso.html).'
+      showLogin(perfil && (perfil.role === 'beneficiario' || perfil.role === 'preseleccionado')
+        ? 'Esta cuenta es de participante. Entra por «Mis cursos» (acceso.html).'
         : 'Esta cuenta no tiene acceso al panel. Pide a un administrador que te invite.');
       return null;
     }
@@ -1359,8 +1360,10 @@
       + '<div class="field"><label for="dsNota">Nota con la decisión</label><input type="text" id="dsNota" maxlength="500" value="' + esc(p.nota_desempate || '') + '" placeholder="Ej.: Acordado en reunión del 12 nov: mayor impacto territorial"></div></div>';
     body += '<div class="sec-title">Estado y acceso</div>'
       + '<div class="grid2" style="align-items:end"><div class="field"><label for="partEstado">Estado de la postulación</label><select id="partEstado">' + Object.keys(ESTADOS).map(o => '<option value="' + o + '"' + (o === est ? ' selected' : '') + '>' + ESTADOS[o] + '</option>').join('') + '</select></div>'
-      + '<div><button type="button" class="btn solid" id="btnAutorizar" style="width:100%;justify-content:center">' + (p.user_id ? 'Reenviar acceso al ganador' : 'Autorizar ganador y enviar acceso') + '</button></div></div>'
-      + '<p class="muted" style="font-size:12px;margin:8px 0 0">' + (p.user_id ? 'Ya tiene cuenta de beneficiario. Reenviar genera un enlace nuevo para crear la contraseña.' : 'Crea su cuenta de beneficiario, marca la postulación como «Ganador» y le envía un correo de bienvenida con un enlace para crear su contraseña.') + '</p>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">'
+      + (est === 'ganador' ? '' : '<button type="button" class="btn ghost" id="btnPreseleccion" style="width:100%;justify-content:center">' + (p.user_id ? 'Reenviar acceso al preseleccionado' : 'Autorizar preseleccionado y enviar acceso') + '</button>')
+      + '<button type="button" class="btn solid" id="btnAutorizar" style="width:100%;justify-content:center">' + (est === 'ganador' && p.user_id ? 'Reenviar acceso al ganador' : 'Autorizar ganador y enviar acceso') + '</button></div></div>'
+      + '<p class="muted" style="font-size:12px;margin:8px 0 0"><b>Preseleccionado:</b> crea su cuenta con acceso a los cursos de preseleccionados, marca la postulación como «Preseleccionado» y le envía un correo con un enlace para crear su contraseña. <b>Ganador:</b> la pasa a «Ganador», le da acceso a los cursos de ganadores y le envía su correo de bienvenida. Reenviar genera un enlace nuevo.</p>'
       + '<div class="save-status" id="partStatus" style="margin-top:10px"></div>';
     body += '<div class="sec-title">Correos de esta postulación</div><div id="partCorreos" class="muted" style="font-size:12.5px">Cargando…</div>';
     const foot = '<button class="btn ghost" type="button" data-gen-close>Cerrar</button><button class="btn solid" type="button" id="btnGuardarPart">Guardar cambios</button>';
@@ -1368,6 +1371,7 @@
     $('genFoot').querySelector('[data-gen-close]').onclick = genCerrar;
     $('btnGuardarPart').onclick = () => guardarParticipante(p);
     $('btnAutorizar').onclick = () => autorizarGanador(p);
+    if ($('btnPreseleccion')) $('btnPreseleccion').onclick = () => autorizarPreseleccionado(p);
     $('genBody').querySelectorAll('[data-rubrica]').forEach(b => b.onclick = () => abrirRubrica(b.dataset.rubrica, b.dataset.ent, { desde: 'ficha' }));
     cargarCorreosDe(p.id);
   }
@@ -1402,7 +1406,22 @@
       $('partStatus').textContent = 'Acceso creado. ' + estadoCorreo(r.correo);
     } catch (e) { st.textContent = 'No se pudo autorizar: ' + e.message; b.disabled = false; }
   }
-  const TIPOS_CORREO = { nueva_postulacion: 'Aviso al programa', confirmacion_postulante: 'Confirmación al postulante', bienvenida_ganador: 'Bienvenida de ganador', invitacion_equipo: 'Invitación al equipo' };
+  async function autorizarPreseleccionado(p){
+    const txt = p.user_id
+      ? '¿Reenviar a ' + p.correo + ' un enlace nuevo para crear su contraseña?'
+      : '¿Autorizar a «' + (p.nombre_emprendimiento || p.nombre_completo) + '» como preseleccionado?\n\nSe creará su cuenta, la postulación pasará a «Preseleccionado» y se enviará un correo a ' + p.correo + ' con un enlace para crear su contraseña. Verá solo los cursos marcados para preseleccionados.';
+    if (!confirm(txt)) return;
+    const st = $('partStatus'), b = $('btnPreseleccion');
+    b.disabled = true; st.textContent = 'Creando acceso y enviando correo…';
+    try {
+      const r = await invocar({ accion: 'invitar_preseleccionado', postulacion_id: p.id });
+      toast(r.correo && r.correo.estado === 'enviado' ? 'Correo enviado al preseleccionado' : 'Acceso creado; revisa el estado del correo');
+      await loadParticipantes();
+      await verParticipante(p.id);
+      $('partStatus').textContent = 'Acceso creado. ' + estadoCorreo(r.correo);
+    } catch (e) { st.textContent = 'No se pudo autorizar: ' + e.message; b.disabled = false; }
+  }
+  const TIPOS_CORREO = { nueva_postulacion: 'Aviso al programa', confirmacion_postulante: 'Confirmación al postulante', bienvenida_preseleccionado: 'Bienvenida de preseleccionado', bienvenida_ganador: 'Bienvenida de ganador', invitacion_equipo: 'Invitación al equipo' };
   async function cargarCorreosDe(pid){
     const box = $('partCorreos'); if (!box) return;
     const r = await sb.from('correos_enviados').select('*').eq('postulacion_id', pid).order('created_at', { ascending: false });
@@ -1725,10 +1744,11 @@
     S.cursos = data || [];
     if (!S.cursos.length) { list.style.display = 'none'; empty.style.display = 'block'; return; }
     empty.style.display = 'none'; list.style.display = 'block';
-    const VIS = { todos: 'Todos los beneficiarios', cohorte: 'Cohorte', emprendimiento: 'Un emprendimiento' };
+    const VIS = { todos: 'Todos', cohorte: 'Cohorte', emprendimiento: 'Un emprendimiento' };
+    const AUD = { ganador: 'Ganadores', preseleccionado: 'Preseleccionados', ambos: 'Preseleccionados y ganadores' };
     list.innerHTML = S.cursos.map(c => {
       const n = (c.recursos && c.recursos[0] && c.recursos[0].count) || 0;
-      const vis = (VIS[c.visibilidad] || VIS.todos) + (c.visibilidad === 'cohorte' && c.cohorte ? ' ' + c.cohorte : '');
+      const vis = (AUD[c.audiencia] || AUD.ganador) + ' · ' + (VIS[c.visibilidad] || VIS.todos) + (c.visibilidad === 'cohorte' && c.cohorte ? ' ' + c.cohorte : '');
       return '<div class="curso-row" data-id="' + esc(c.id) + '"><div><b>' + esc(c.titulo) + '</b> <span class="pill ' + (c.activo ? 'green' : 'grey') + '" style="margin-left:6px">' + (c.activo ? 'Publicado' : 'Borrador') + '</span>'
         + '<div class="meta">' + esc(c.categoria || 'Sin categoría') + ' · ' + n + (n === 1 ? ' material' : ' materiales') + ' · Lo ven: ' + esc(vis) + '</div></div>'
         + '<div class="acts"><a class="btn ghost sm" href="curso.html?id=' + encodeURIComponent(c.id) + '&preview=1" target="_blank" rel="noopener">' + (c.activo ? 'Ver publicado' : 'Vista previa') + '</a>'
@@ -1846,6 +1866,7 @@
     $('cursoCategoria').value = c ? c.categoria || '' : '';
     $('cursoDescripcion').value = c ? c.descripcion || '' : '';
     $('cursoOrden').value = c ? (c.orden || 0) : 0;
+    $('cursoAud').value = (c && c.audiencia) || 'ganador';
     $('cursoVis').value = (c && c.visibilidad) || 'todos';
     $('cursoCohorte').value = (c && c.cohorte) || '5.0';
     $('cursoPortada').value = ''; $('portadaHint').textContent = c && c.portada_url ? 'Portada actual (elige otra para reemplazarla)' : 'JPG, PNG o WebP';
@@ -1900,10 +1921,15 @@
       st.textContent = 'Guardando curso…';
       const payload = {
         titulo, categoria: $('cursoCategoria').value.trim() || null, descripcion: $('cursoDescripcion').value.trim() || null,
-        orden: Number($('cursoOrden').value) || 0, activo, solo_beneficiarios: true,
+        orden: Number($('cursoOrden').value) || 0, activo, solo_beneficiarios: true, audiencia: $('cursoAud').value,
         visibilidad: vis, cohorte: vis === 'cohorte' ? $('cursoCohorte').value.trim() : null, postulacion_id: vis === 'emprendimiento' ? $('cursoEmp').value : null
       };
       let res = C.id ? await sb.from('cursos').update(payload).eq('id', C.id).select().single() : await sb.from('cursos').insert(payload).select().single();
+      if (res.error && /audiencia/.test(res.error.message)) {
+        delete payload.audiencia;
+        res = C.id ? await sb.from('cursos').update(payload).eq('id', C.id).select().single() : await sb.from('cursos').insert(payload).select().single();
+        toast('Guardado sin audiencia: falta ejecutar el SQL de preseleccionados');
+      }
       if (res.error && /visibilidad|cohorte|postulacion_id/.test(res.error.message)) {
         ['visibilidad', 'cohorte', 'postulacion_id'].forEach(k => delete payload[k]);
         res = C.id ? await sb.from('cursos').update(payload).eq('id', C.id).select().single() : await sb.from('cursos').insert(payload).select().single();

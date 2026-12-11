@@ -2,6 +2,7 @@
 //
 // Acciones (POST JSON):
 //   { accion: 'nueva_postulacion', postulacion_id }        → aviso al programa + confirmación al postulante (público)
+//   { accion: 'invitar_preseleccionado', postulacion_id }  → cuenta de preseleccionado + bienvenida con enlace (solo admin)
 //   { accion: 'invitar_ganador', postulacion_id }          → cuenta de beneficiario + bienvenida con enlace (solo admin)
 //   { accion: 'invitar_equipo', email, nombre, rol, entidad } → cuenta del equipo + invitación (solo admin)
 //   { accion: 'reenviar', correo_id }                      → vuelve a enviar un correo del registro (solo admin)
@@ -144,6 +145,15 @@ async function correoPostulante(p: Postulacion) {
   return { asunto: 'Recibimos tu postulación a Innova Social 5.0', html };
 }
 
+function correoPreseleccionado(p: Postulacion, enlace: string) {
+  const html = layout('¡Tu emprendimiento fue preseleccionado!', `
+    <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Hola ${esc(String(p.nombre_completo ?? '').split(' ')[0])}, <b>${esc(p.nombre_emprendimiento)}</b> quedó <b>preseleccionado</b> en Innova Social 5.0 y pasa a la fase de formación (bootcamp).</p>
+    <p style="font-size:14px;line-height:1.6;margin:0 0 4px">Creamos tu acceso a la plataforma del programa, donde vas a encontrar los cursos y materiales de esta fase. Para entrar, crea tu contraseña con este enlace:</p>
+    ${boton(enlace, 'Crear mi contraseña')}
+    <p style="font-size:12px;color:#4F697A;margin:0">Por seguridad, el enlace vence en 24 horas. Si vence, pídele al equipo que te lo reenvíe.</p>`);
+  return { asunto: 'Quedaste preseleccionado en Innova Social 5.0: crea tu acceso', html };
+}
+
 function correoGanador(p: Postulacion, enlace: string) {
   const html = layout('¡Tu emprendimiento fue seleccionado!', `
     <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Hola ${esc(String(p.nombre_completo ?? '').split(' ')[0])}, <b>${esc(p.nombre_emprendimiento)}</b> es uno de los emprendimientos beneficiarios de Innova Social 5.0.</p>
@@ -195,12 +205,26 @@ async function nuevaPostulacion(id: string) {
   return json({ ok: true, correos: out });
 }
 
+async function invitarPreseleccionado(id: string, porId: string) {
+  const { data: p } = await admin.from('postulaciones').select('*').eq('id', id).maybeSingle();
+  if (!p) return json({ error: 'Postulación no encontrada' }, 404);
+  if (p.estado === 'ganador') return json({ error: 'Esta postulación ya es ganadora: usa «Reenviar acceso al ganador»' }, 409);
+  const { enlace, userId } = await enlaceAcceso(p.correo, p.nombre_completo);
+  // Si ya está como participante (bootcamp) se respeta; si no, pasa a preseleccionado.
+  await admin.from('postulaciones').update({ user_id: userId, estado: p.estado === 'participante' ? 'participante' : 'preseleccionado' }).eq('id', id);
+  // No degrada a nadie: solo toca cuentas sin acceso o ya preseleccionadas.
+  await admin.from('profiles').update({ role: 'preseleccionado', cohorte: '5.0', full_name: p.nombre_completo }).eq('id', userId).in('role', ['pendiente', 'preseleccionado']);
+  const c = correoPreseleccionado(p, enlace);
+  const r = await enviar({ tipo: 'bienvenida_preseleccionado', para: p.correo, asunto: c.asunto, html: c.html, postulacion_id: id, enviado_por: porId });
+  return json({ ok: true, correo: r });
+}
+
 async function invitarGanador(id: string, porId: string) {
   const { data: p } = await admin.from('postulaciones').select('*').eq('id', id).maybeSingle();
   if (!p) return json({ error: 'Postulación no encontrada' }, 404);
   const { enlace, userId } = await enlaceAcceso(p.correo, p.nombre_completo);
   await admin.from('postulaciones').update({ user_id: userId, estado: 'ganador' }).eq('id', id);
-  await admin.from('profiles').update({ role: 'beneficiario', cohorte: '5.0', full_name: p.nombre_completo }).eq('id', userId).in('role', ['pendiente', 'beneficiario']);
+  await admin.from('profiles').update({ role: 'beneficiario', cohorte: '5.0', full_name: p.nombre_completo }).eq('id', userId).in('role', ['pendiente', 'preseleccionado', 'beneficiario']);
   const c = correoGanador(p, enlace);
   const r = await enviar({ tipo: 'bienvenida_ganador', para: p.correo, asunto: c.asunto, html: c.html, postulacion_id: id, enviado_por: porId });
   return json({ ok: true, correo: r });
@@ -230,6 +254,7 @@ async function reenviar(correoId: string, porId: string) {
   }
   const { data: p } = await admin.from('postulaciones').select('*').eq('id', c.postulacion_id).maybeSingle();
   if (!p) return json({ error: 'La postulación de este correo ya no existe' }, 404);
+  if (c.tipo === 'bienvenida_preseleccionado') return invitarPreseleccionado(p.id, porId);
   if (c.tipo === 'bienvenida_ganador') return invitarGanador(p.id, porId);
   const t = c.tipo === 'nueva_postulacion' ? await correoPrograma(p) : await correoPostulante(p);
   const para = c.tipo === 'nueva_postulacion' ? CORREO_PROGRAMA : p.correo;
@@ -249,6 +274,7 @@ Deno.serve(async (req) => {
     }
     const quien = await llamador(req);
     if (!quien || quien.role !== 'admin') return json({ error: 'Solo un administrador puede hacer esto' }, 403);
+    if (body.accion === 'invitar_preseleccionado') return await invitarPreseleccionado(String(body.postulacion_id), quien.id);
     if (body.accion === 'invitar_ganador') return await invitarGanador(String(body.postulacion_id), quien.id);
     if (body.accion === 'invitar_equipo') return await invitarEquipo(String(body.email ?? '').trim(), String(body.nombre ?? '').trim(), String(body.rol ?? ''), body.entidad ?? null, quien.id);
     if (body.accion === 'reenviar') return await reenviar(String(body.correo_id), quien.id);
