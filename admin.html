@@ -1070,7 +1070,7 @@
     const c = Number(p.num_colaboradores);
     add('Colaboradores', !(c >= 1) ? 0 : c <= 2 ? 4 : c <= 5 ? 7 : 10, 10);
     const f = String(p.tipo_formalizacion || '');
-    add('Formalización', /jur[ií]dica/i.test(f) ? 8 : /natural/i.test(f) ? 5 : 0, 8);
+    add('Formalización', /jur[ií]dica/i.test(f) ? 8 : /natural/i.test(f) ? 5 : /ninguna/i.test(f) ? 1 : 0, 8);
     const ded = String(p.dedicacion_tiempo || '');
     add('Dedicación', ded === 'Completo' ? 6 : ded === 'Parcial' ? 3 : 0, 6);
     add('Empleo formal adicional', p.empleo_formal_adicional === false ? 6 : p.empleo_formal_adicional === true ? 2 : 0, 6);
@@ -2465,7 +2465,7 @@
   CARGAS.equipo = loadEquipo;
 
   // ---------- CONFIGURACIÓN ----------
-  const MODELO_P = [['¿Está vendiendo?', 'Sí = 10 · No = 0', 10], ['Promedio de ventas 6 meses', 'Menos de $1M = 2 · $1–5M = 5 · $5–15M = 8 · más de $15M = 10', 10], ['Etapa del emprendimiento', 'Ideación = 3 · Fortalecimiento = 7 · Consolidación y expansión = 10', 10], ['N.° de colaboradores', '0 = 0 · 1–2 = 4 · 3–5 = 7 · 6 o más = 10', 10], ['Tipo de formalización', 'Jurídica = 8 · Natural = 5 · Ninguna = 0', 8], ['Dedicación de tiempo', 'Completo = 6 · Parcial = 3', 6], ['¿Empleo formal adicional?', 'No = 6 · Sí = 2', 6], ['Tipo de emprendimiento', 'Negocio verde = 6 · Emprendimiento verde = 3', 6], ['ODS prioritarios (6, 7, 9, 11, 12, 13, 15)', '3 por cada uno, máximo 3', 9], ['Redes sociales', '2 por red, máximo 3', 6], ['Página web', '2, solo si además tiene al menos una red', 2]];
+  const MODELO_P = [['¿Está vendiendo?', 'Sí = 10 · No = 0', 10], ['Promedio de ventas 6 meses', 'Menos de $1M = 2 · $1–5M = 5 · $5–15M = 8 · más de $15M = 10', 10], ['Etapa del emprendimiento', 'Ideación = 3 · Fortalecimiento = 7 · Consolidación y expansión = 10', 10], ['N.° de colaboradores', '0 = 0 · 1–2 = 4 · 3–5 = 7 · 6 o más = 10', 10], ['Tipo de formalización', 'Jurídica = 8 · Natural = 5 · Ninguna = 1', 8], ['Dedicación de tiempo', 'Completo = 6 · Parcial = 3', 6], ['¿Empleo formal adicional?', 'No = 6 · Sí = 2', 6], ['Tipo de emprendimiento', 'Negocio verde = 6 · Emprendimiento verde = 3', 6], ['ODS prioritarios (6, 7, 9, 11, 12, 13, 15)', '3 por cada uno, máximo 3', 9], ['Redes sociales', '2 por red, máximo 3', 6], ['Página web', '2, solo si además tiene al menos una red', 2]];
   $('tablaModeloP').innerHTML = MODELO_P.map(r => '<tr><td><b>' + esc(r[0]) + '</b><div class="muted" style="font-size:11.5px">' + esc(r[1]) + '</div></td><td>' + r[2] + '</td></tr>').join('') + '<tr><td><b>Total</b></td><td><b>83</b></td></tr>';
   async function loadConfig(){
     await P.loadPesos();
