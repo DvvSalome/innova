@@ -25,7 +25,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type Tipo = 'nueva_postulacion' | 'confirmacion_postulante' | 'bienvenida_ganador' | 'invitacion_equipo';
+type Tipo = 'nueva_postulacion' | 'confirmacion_postulante' | 'bienvenida_preseleccionado' | 'bienvenida_ganador' | 'invitacion_equipo';
 type Postulacion = Record<string, any>;
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
