@@ -244,6 +244,12 @@
   .pill.warn{ background:color-mix(in srgb, var(--warn) 14%, #fff); color:#B4501E; }
   .pill.red{ background:color-mix(in srgb, var(--danger) 12%, #fff); color:var(--danger); }
   .pill.violet{ background:color-mix(in srgb, var(--c3) 10%, #fff); color:var(--c3); }
+  /* Postulación que llegó después del cierre de la convocatoria */
+  .pill.late{ background:#FFE3B3; color:#7A3E00; border:1px solid #F0B866; }
+  tbody tr.tardia td{ background:#FFF4DC; }
+  tbody tr.tardia:hover td{ background:#FFEBC2; }
+  tbody tr.tardia td:first-child{ box-shadow:inset 4px 0 0 #E8A03A; }
+  .aviso-tardia{ margin:0 0 14px; padding:12px 14px; border-radius:12px; background:#FFF4DC; border:1px solid #F0B866; color:#7A3E00; font-size:13.5px; line-height:1.5; }
   .num-cell{ font-variant-numeric:tabular-nums; white-space:nowrap; }
   .num-cell small{ display:block; font-size:10.5px; color:var(--muted); font-weight:600; }
   .g-cell b{ font-size:15px; }
@@ -910,6 +916,8 @@
   function linkHtml(u, text){ const s = safeUrl(u); return s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer" style="color:var(--blue-deep);font-weight:600;word-break:break-all">' + esc(text || s) + '</a>' : esc(u || '—'); }
   function ini(n){ const w = String(n || '').replace(/\[[^\]]*\]/g, ' ').match(/\p{L}+/gu) || []; return w.length ? w.slice(0, 2).map(x => x[0]).join('').toUpperCase() : '?'; }
   function num(n, d){ if (n == null || n === '' || isNaN(n)) return '—'; return Number(n).toLocaleString('es-CO', { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 1 : d }); }
+  // ¿Llegó después del cierre de la convocatoria? (convocatoria_ajustes.cierre_postulaciones; sin dato, ninguna es tardía)
+  function esTardia(p){ return !!(S.cierre && p && p.created_at && Date.parse(p.created_at) > S.cierre); }
   function fmtFecha(iso, conHora){
     if (!iso) return '—';
     try { return new Date(iso).toLocaleString('es-CO', Object.assign({ day: '2-digit', month: 'short', year: 'numeric', timeZone: TZ }, conHora ? { hour: '2-digit', minute: '2-digit' } : {})); } catch(e){ return iso; }
@@ -1128,13 +1136,15 @@
   async function loadParticipantes(){
     const tb = $('tblParticipantes');
     if (!S.participantes.length) tb.innerHTML = '<tr><td colspan="10" class="muted">Cargando postulaciones…</td></tr>';
-    const [p, r, e] = await Promise.all([
+    const [p, r, e, , , aj] = await Promise.all([
       sb.from('postulaciones').select('*').order('created_at', { ascending: false }),
       sb.from('ranking_postulaciones').select('*'),
       sb.from('evaluaciones').select('*'),
       loadPesos(),
-      loadJurados()
+      loadJurados(),
+      sb.from('convocatoria_ajustes').select('cierre_postulaciones').eq('id', 1).maybeSingle()
     ]);
+    S.cierre = (aj && aj.data && aj.data.cierre_postulaciones) ? Date.parse(aj.data.cierre_postulaciones) : null;
     if (p.error) { tb.innerHTML = '<tr><td colspan="10">No se pudieron cargar las postulaciones: ' + esc(p.error.message) + '</td></tr>'; return; }
     S.participantes = p.data || [];
     S.ranking = {}; (r.data || []).forEach(x => { S.ranking[x.id] = x; });
@@ -1179,10 +1189,11 @@
     else tb.innerHTML = pagina.map((p, i) => {
       const s = score(p), est = p.estado || 'postulado';
       const flags = [];
+      if (esTardia(p)) flags.push('<span class="pill late" title="Llegó el ' + esc(fmtFecha(p.created_at, true)) + ', después del cierre de la convocatoria (' + esc(fmtFecha(new Date(S.cierre).toISOString(), true)) + ')">Tardía</span>');
       if (s.revisar) flags.push('<span class="pill red" title="I y A difieren en más de 25 puntos">Revisar en conjunto</span>');
       if (dupDoc[norm(p.cedula)] > 1 || dupMail[norm(p.correo)] > 1) flags.push('<span class="pill warn" title="Otra postulación usa el mismo documento o correo">Posible duplicada</span>');
       if (!s.parcial && tie[s.G] > 1 && est !== 'rechazado') flags.push('<span class="pill violet" title="Mismo puntaje global que otra postulación">Empate' + (p.orden_desempate != null ? ' · #' + p.orden_desempate : '') + '</span>');
-      return '<tr>'
+      return '<tr' + (esTardia(p) ? ' class="tardia"' : '') + '>'
         + '<td class="mono muted">' + (porRanking ? (desde + i + 1) : '') + '</td>'
         + '<td><div class="cell-user"><span class="av">' + esc(ini(p.nombre_completo)) + '</span><div><b>' + esc(p.nombre_completo || '') + '</b><span>' + esc(p.correo || '') + '</span></div></div></td>'
         + '<td><b style="font-size:13px">' + esc(p.nombre_emprendimiento || '—') + '</b><div class="muted" style="font-size:11.5px">' + esc(p.municipio || '') + '</div></td>'
@@ -1217,8 +1228,8 @@
     });
     const cols = Object.keys(rows[0]);
     const cell = (v) => { if (v == null) v = ''; else if (Array.isArray(v) && v.every(x => typeof x !== 'object')) v = v.join('|'); else if (typeof v === 'object') v = JSON.stringify(v); v = String(v); if (/^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+([.,]\d+)?$/.test(v)) v = "'" + v; /* evita fórmulas en Excel/Sheets (CSV injection) */ v = v.replace(/"/g, '""'); return '"' + v + '"'; };
-    const extra = ['puntaje_P', 'puntos_plataforma', 'puntaje_I', 'puntaje_A', 'puntaje_global', 'global_parcial', 'revisar_en_conjunto'];
-    const csv = [cols.concat(extra).join(',')].concat(rows.map((r, i) => { const s = score(base[i]); return cols.map(c => cell(r[c])).concat([s.P, s.pts + '/' + s.max, s.I, s.A, s.G, s.parcial ? 'sí' : 'no', s.revisar ? 'sí' : 'no'].map(cell)).join(','); })).join('\n');
+    const extra = ['puntaje_P', 'puntos_plataforma', 'puntaje_I', 'puntaje_A', 'puntaje_global', 'global_parcial', 'revisar_en_conjunto', 'tardia'];
+    const csv = [cols.concat(extra).join(',')].concat(rows.map((r, i) => { const s = score(base[i]); return cols.map(c => cell(r[c])).concat([s.P, s.pts + '/' + s.max, s.I, s.A, s.G, s.parcial ? 'sí' : 'no', s.revisar ? 'sí' : 'no', esTardia(base[i]) ? 'sí' : 'no'].map(cell)).join(','); })).join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'postulaciones-innova-5-0-' + hoyBogota() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     toast('CSV exportado (' + rows.length + ' filas)');
@@ -1270,7 +1281,8 @@
     const narrativa = '<div class="ficha-block"><div class="sec-title">Narrativa del emprendimiento</div>'
       + L.map(f => '<div class="long"><div class="k">' + esc(f[0]) + '</div><div class="v">' + esc(f[1] || '—') + '</div></div>').join('')
       + '</div>';
-    return bloque('Persona postulante', persona) + bloque('Emprendimiento y operación', negocio, linksExtras + docsExtras) + narrativa;
+    const aviso = esTardia(p) ? '<div class="aviso-tardia"><b>Postulación tardía.</b> Llegó el ' + esc(fmtFecha(p.created_at, true)) + ', después del cierre de la convocatoria (' + esc(fmtFecha(new Date(S.cierre).toISOString(), true)) + ').</div>' : '';
+    return aviso + bloque('Persona postulante', persona) + bloque('Emprendimiento y operación', negocio, linksExtras + docsExtras) + narrativa;
   }
   $('genBody').addEventListener('click', (e) => { const d = e.target.closest('[data-doc]'); if (d) window.abrirDocumento(d.dataset.doc); });
 
