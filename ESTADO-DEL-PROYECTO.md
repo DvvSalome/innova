@@ -6,7 +6,7 @@ Este documento resume qué está hecho y qué falta. El detalle de cada prueba e
 
 ## 0. Novedades (15 nov)
 
-- **Formulario abierto** en los tres dominios (interruptor `POSTULACIONES_ABIERTAS` en `postular.html`). Hay 2 postulaciones reales (16 y 22 oct) con sus documentos y correos enviados.
+- **Postulaciones cerradas (19 dic):** el interruptor ahora es UNO para todo el sitio: `INNOVA_POSTULACIONES.abiertas` en `cierre-postulaciones.js` (antes `POSTULACIONES_ABIERTAS` en `postular.html`). Con `false`, `postular.html` muestra «Gracias por tu interés / Cerramos las postulaciones» y cualquier botón o enlace a `postular.html` abre un aviso animado en lugar de llevar al formulario; el banner del inicio dice «Postulaciones cerradas». Para reabrir: poner `true` (los textos con `data-abierto` recuperan su versión abierta). **Ojo:** esto cierra la parte visible. El formulario inserta directo en la tabla `postulaciones` desde el navegador y la base **no tiene ninguna guarda de «convocatoria abierta»**: quien llame a la API a mano todavía podría insertar. Para cerrarlo de verdad hace falta una política en Supabase (RLS de `postulaciones` y del bucket `postulaciones`) que dependa de un ajuste. Antes de ese cierre había 2 postulaciones reales (16 y 22 oct) con sus documentos y correos enviados.
 - **Dominio:** `innovasocial.co` (A → 216.198.79.1) y `www` (CNAME → cname.vercel-dns.com) apuntan a Vercel desde el 10 nov; el DNS sigue en Hostinger.
 - **Supabase Auth:** URL permitidas de `acceso.html` en los tres dominios y registro público cerrado. `site_url` ahora es `https://www.innovasocial.co`.
 - **Rotos (parcial):** los PDFs de `files_web/` daban 404 desde que el dominio apunta a Vercel; ya están los términos y las preguntas frecuentes (ver más abajo), faltan la política de datos y el resumen PNNV.
@@ -92,7 +92,6 @@ Los cambios de todas las migraciones de `supabase/migrations/` están en producc
 - **Dominio:** `innovasociall.co` no está registrado. Si se compra, hay que agregarlo en Vercel y actualizar `SITE_URL` y las direcciones permitidas de Supabase.
 - **WhatsApp:** la confirmación por WhatsApp necesita una cuenta de WhatsApp Business; hoy solo se confirma por correo.
 - **Pesos del puntaje** (40 / 30 / 30 por defecto), si la población priorizada suma puntos y si «Ninguna» formalización suma 0.
-- **Formulario antes del lanzamiento:** decidir si el formulario sigue abierto hasta el 4 dic (`POSTULACIONES_ABIERTAS` en `postular.html`) y qué dice el banner del inicio («Convocatoria abierta»).
 - **Contenido por aclarar (C1–C6 del informe):** 6 o 9 meses de acompañamiento; nombre comercial de «Manteca de Cerdo»; «1,6 toneladas» mensual o única; facturas en los requisitos; fecha del momento «De camino al Pitch Day»; crecimiento en ventas que no coincide entre el inicio (87 %) y los casos (66 %). El capital entregado ya coincide: $99.888.140 en el inicio, en los casos y en «Así fue la edición 4.0» (23 nov; es la suma del capital de los 10 casos del Informe Final).
 
 ### Mejoras sugeridas (no bloquean)

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Postúlate — Innova Social 5.0</title>
 <link rel="stylesheet" href="site-enhance.css">
+<script src="cierre-postulaciones.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -204,9 +205,10 @@
 </header>
 
 <div class="wrap cerrado-card" id="cerradoCard" hidden>
-  <h2>Las postulaciones aún no están abiertas</h2>
-  <p>Todavía no puedes postularte a Innova Social 5.0. Estamos preparando la convocatoria y, cuando abramos las postulaciones, este formulario estará disponible aquí mismo.</p>
-  <p><a class="btn" href="convocatoria.html" style="display:inline-flex; width:auto; padding-left:22px; padding-right:22px;">Conocer la convocatoria</a></p>
+  <h2>Cerramos las postulaciones</h2>
+  <p>Gracias por querer ser parte de Innova Social 5.0. Esta convocatoria ya cerró, pero seguimos sembrando: te esperamos en la próxima edición.</p>
+  <p>¿Ya te postulaste? No tienes que hacer nada más: te escribiremos con los resultados.</p>
+  <p><a class="btn" href="index.html" style="display:inline-flex; width:auto; padding-left:22px; padding-right:22px;">Volver al inicio</a></p>
 </div>
 
 <div class="progress-wrap">
@@ -686,11 +688,15 @@
 <script>
 (function(){
   'use strict';
-  // Cambia a true el día que abran las postulaciones.
-  const POSTULACIONES_ABIERTAS = true;
+  // El interruptor está en cierre-postulaciones.js (INNOVA_POSTULACIONES.abiertas). Si ese archivo no carga, queda cerrado.
+  const POSTULACIONES_ABIERTAS = !!(window.INNOVA_POSTULACIONES && window.INNOVA_POSTULACIONES.abiertas);
   const $ = (id) => document.getElementById(id);
   if (!POSTULACIONES_ABIERTAS) {
     document.documentElement.classList.add('postulaciones-cerradas');
+    document.title = 'Postulaciones cerradas — Innova Social 5.0';
+    const h1 = document.querySelector('.top-band h1'); if (h1) h1.textContent = 'Gracias por tu interés';
+    const ceja = document.querySelector('.top-band .eyebrow'); if (ceja) ceja.textContent = 'Edición 5.0';
+    if (window.INNOVA_POSTULACIONES && window.INNOVA_POSTULACIONES.rellenarTarjeta) window.INNOVA_POSTULACIONES.rellenarTarjeta($('cerradoCard'));
     $('cerradoCard').hidden = false;
     $('postulacionForm').addEventListener('submit', (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
     return;
