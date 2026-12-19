@@ -10,9 +10,11 @@
  * Se carga SIN defer en el <head> de cada página con enlaces a postular.html, para que
  * postular.html lea el interruptor antes de correr su propio script.
  *
- * ⚠ Esto cierra la parte visible del sitio. El formulario envía directo a Supabase, y
- * hoy la base no tiene ninguna guarda de «convocatoria abierta»: quien llame a la API a
- * mano todavía podría insertar una postulación. Ver ESTADO-DEL-PROYECTO.md.
+ * Esto cierra la parte VISIBLE. El cierre de verdad está en la base: la política de insert
+ * de `postulaciones` y la de subida de documentos exigen public.postulaciones_abiertas()
+ * (tabla convocatoria_ajustes, migración 20261219120000). Para REABRIR hay que cambiar los
+ * dos: este archivo (abiertas = true) y, en el SQL Editor,
+ *   update public.convocatoria_ajustes set postulaciones_abiertas = true, actualizado = now() where id = 1;
  */
 (function () {
   'use strict';
