@@ -6,7 +6,7 @@
 <title>Postúlate — Innova Social 5.0</title>
 <link rel="stylesheet" href="site-enhance.css">
 <script src="cierre-postulaciones.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/supabase-js-2.120.0.js"></script>
 <script src="supabase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -693,6 +693,7 @@
   const $ = (id) => document.getElementById(id);
   if (!POSTULACIONES_ABIERTAS) {
     document.documentElement.classList.add('postulaciones-cerradas');
+    try { localStorage.removeItem('innova5_postulacion_borrador_v1'); } catch (e) {} // cerrado: no dejar datos personales guardados en el navegador
     document.title = 'Postulaciones cerradas — Innova Social 5.0';
     const h1 = document.querySelector('.top-band h1'); if (h1) h1.textContent = 'Gracias por tu interés';
     const ceja = document.querySelector('.top-band .eyebrow'); if (ceja) ceja.textContent = 'Edición 5.0';
@@ -1081,6 +1082,8 @@
     let data = null;
     try { data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { data = null; }
     if (!data || !data.fields) return false;
+    // El borrador guarda datos personales (cédula, correo, WhatsApp…): vence a los 7 días.
+    if (!data.at || !(Date.now() - Date.parse(data.at) < 7 * 24 * 3600 * 1000)) { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} return false; }
     const f = data.fields;
     const set = (id) => { const el = $(id); if (!el || !(id in f)) return; if (el.type === 'checkbox') el.checked = !!f[id]; else el.value = f[id]; };
     set('tipo_documento'); syncTipoDocumento(false);

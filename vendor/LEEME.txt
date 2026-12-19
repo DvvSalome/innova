@@ -1,0 +1,5 @@
+Librerías de terceros servidas desde este mismo sitio (antes se cargaban desde un CDN sin versión fija).
+  supabase-js-2.120.0.js   @supabase/supabase-js 2.120.0, archivo dist/umd/supabase.js del paquete npm (licencia MIT).
+  dompurify-3.5.0.min.js   DOMPurify 3.5.0, archivo dist/purify.min.js del paquete npm (Apache-2.0 / MPL-2.0).
+Para actualizar: bajar la nueva versión con `npm pack`, copiar ese archivo, cambiar el nombre y
+actualizar el <script src="vendor/..."> en acceso, admin, curso, mis-cursos, momento y postular.
