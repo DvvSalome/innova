@@ -18,6 +18,8 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const REMITENTE = Deno.env.get('CORREO_REMITENTE') ?? 'Innova Social <onboarding@resend.dev>';
 const CORREO_PROGRAMA = Deno.env.get('CORREO_PROGRAMA') ?? '';
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://convocatoria.innovasocial.co').replace(/\/$/, '');
+// Los correos no pueden llevar imágenes incrustadas: el logo se pide al sitio publicado (assets/logos/innova-social-5.png).
+const LOGO_URL = `${SITE_URL}/assets/logos/innova-social-5.png`;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -42,9 +44,9 @@ function layout(titulo: string, cuerpo: string) {
   return `<!doctype html><html lang="es"><body style="margin:0;background:#F2F8FB;font-family:Nunito,Segoe UI,Arial,sans-serif;color:#132330">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2F8FB;padding:28px 12px"><tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E2ECF1">
-      <tr><td style="background:#154B73;padding:22px 28px">
-        <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Innova Social <span style="color:#82CA76">5.0</span></div>
-        <div style="font-size:12px;color:#CFE3F1;margin-top:3px">Un programa de Triple A e Inngenios</div>
+      <tr><td style="background:#ffffff;padding:22px 28px 16px;border-bottom:4px solid #154B73">
+        <img src="${LOGO_URL}" width="190" alt="Innova Social 5.0" style="display:block;width:190px;max-width:100%;height:auto;border:0;font-size:20px;font-weight:800;color:#154B73">
+        <div style="font-size:12px;color:#4F697A;margin-top:8px">Un programa de Triple A en alianza con Inngenios</div>
       </td></tr>
       <tr><td style="padding:28px">
         <h1 style="font-size:20px;line-height:1.3;margin:0 0 14px">${esc(titulo)}</h1>
@@ -145,12 +147,23 @@ async function correoPostulante(p: Postulacion) {
   return { asunto: 'Recibimos tu postulación a Innova Social 5.0', html };
 }
 
+// Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp. La hora, el lugar y la modalidad
+// no están definidos todavía: el correo promete confirmarlos y no inventa ninguno.
+const CEREMONIA_FECHA = 'martes 29 de diciembre';
+
 function correoPreseleccionado(p: Postulacion, enlace: string) {
   const html = layout('¡Tu emprendimiento fue preseleccionado!', `
-    <p style="font-size:14px;line-height:1.6;margin:0 0 12px">Hola ${esc(String(p.nombre_completo ?? '').split(' ')[0])}, <b>${esc(p.nombre_emprendimiento)}</b> quedó <b>preseleccionado</b> en Innova Social 5.0 y pasa a la fase de formación (bootcamp).</p>
+    <p style="font-size:14px;line-height:1.6;margin:0 0 16px">Hola ${esc(String(p.nombre_completo ?? '').split(' ')[0])}, <b>${esc(p.nombre_emprendimiento)}</b> quedó <b>preseleccionado</b> en Innova Social 5.0 y pasa a la fase de formación (bootcamp).</p>
+    <h2 style="font-size:15px;margin:0 0 8px">¿Qué sigue?</h2>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px"><tr><td style="background:#F2F8FB;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6">
+      Te invitamos a la <b>ceremonia de reconocimiento a los emprendimientos preseleccionados</b> que pasan a la fase de bootcamp.
+      <div style="font-size:16px;font-weight:800;margin:8px 0 4px">${CEREMONIA_FECHA}</div>
+      La hora, el lugar y la modalidad te los confirmaremos por correo y WhatsApp.
+    </td></tr></table>
     <p style="font-size:14px;line-height:1.6;margin:0 0 4px">Creamos tu acceso a la plataforma del programa, donde vas a encontrar los cursos y materiales de esta fase. Para entrar, crea tu contraseña con este enlace:</p>
     ${boton(enlace, 'Crear mi contraseña')}
-    <p style="font-size:12px;color:#4F697A;margin:0">Por seguridad, el enlace vence en 24 horas. Si vence, pídele al equipo que te lo reenvíe.</p>`);
+    <p style="font-size:12px;color:#4F697A;margin:0 0 14px">Por seguridad, el enlace vence en 24 horas. Si vence, pídele al equipo que te lo reenvíe.</p>
+    <p style="font-size:12px;color:#4F697A;margin:0">La selección final de los emprendimientos beneficiarios se define en una etapa posterior del programa.</p>`);
   return { asunto: 'Quedaste preseleccionado en Innova Social 5.0: crea tu acceso', html };
 }
 
