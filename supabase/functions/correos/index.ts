@@ -147,9 +147,11 @@ async function correoPostulante(p: Postulacion) {
   return { asunto: 'Recibimos tu postulación a Innova Social 5.0', html };
 }
 
-// Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp. La hora, el lugar y la modalidad
-// no están definidos todavía: el correo promete confirmarlos y no inventa ninguno.
+// Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp. La hora todavía no está definida:
+// el correo promete confirmarla y no inventa ninguna.
 const CEREMONIA_FECHA = 'martes 29 de diciembre';
+// Espacios sin salto (\u00A0) en la dirección: así no se parte en dos líneas en el celular.
+const CEREMONIA_LUGAR = 'Sede Prado Triple A · Cra\u00A058\u00A0#\u00A067-09';
 
 function correoPreseleccionado(p: Postulacion, enlace: string) {
   const html = layout('¡Tu emprendimiento fue preseleccionado!', `
@@ -157,8 +159,9 @@ function correoPreseleccionado(p: Postulacion, enlace: string) {
     <h2 style="font-size:15px;margin:0 0 8px">¿Qué sigue?</h2>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px"><tr><td style="background:#F2F8FB;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6">
       Te invitamos a la <b>ceremonia de reconocimiento a los emprendimientos preseleccionados</b> que pasan a la fase de bootcamp.
-      <div style="font-size:16px;font-weight:800;margin:8px 0 4px">${CEREMONIA_FECHA}</div>
-      La hora, el lugar y la modalidad te los confirmaremos por correo y WhatsApp.
+      <div style="font-size:16px;font-weight:800;margin:8px 0 2px">${CEREMONIA_FECHA}</div>
+      <div style="margin:0 0 8px"><b>Lugar:</b> ${CEREMONIA_LUGAR}</div>
+      La hora te la confirmaremos por correo y WhatsApp.
     </td></tr></table>
     <p style="font-size:14px;line-height:1.6;margin:0 0 4px">Creamos tu acceso a la plataforma del programa, donde vas a encontrar los cursos y materiales de esta fase. Para entrar, crea tu contraseña con este enlace:</p>
     ${boton(enlace, 'Crear mi contraseña')}
