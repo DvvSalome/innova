@@ -158,9 +158,9 @@ async function correoPostulante(p: Postulacion) {
 const CEREMONIA_FECHA = 'martes 29 de diciembre';
 // Espacios sin salto (\u00A0) en la dirección: así no se parte en dos líneas en el celular.
 const CEREMONIA_LUGAR = 'Sede Prado Triple A · Cra\u00A058\u00A0#\u00A067-09';
-// La hora todavía no está definida. Mientras esté vacía, el correo promete confirmarla y no inventa ninguna;
-// al escribirla aquí (por ejemplo '3:00 p. m.') el correo la muestra junto a la fecha y el lugar.
-const CEREMONIA_HORA = '';
+// Hora confirmada por el programa. Si se deja vacía (''), el correo promete confirmarla por correo y WhatsApp
+// en lugar de mostrar una hora.
+const CEREMONIA_HORA = '2:30 p. m.';
 
 function correoPreseleccionado(p: Postulacion, enlace: string) {
   const html = layout('¡Tu emprendimiento fue preseleccionado!', `
