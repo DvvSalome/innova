@@ -71,6 +71,8 @@
   .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:var(--r-sm); font-weight:600; font-size:13.5px; border:none; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
   .btn.solid{ background:var(--blue); color:#fff; }
   .btn.solid:hover{ background:var(--blue-deep); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn.solid:disabled:hover{ background:var(--blue); }
   .btn.ghost{ background:transparent; border:1px solid var(--line); color:var(--ink); }
   .btn.ghost:hover{ border-color:var(--blue); color:var(--blue-deep); }
   .btn.danger{ background:transparent; border:1px solid var(--line); color:var(--danger); }
@@ -893,6 +895,8 @@
     const r = await sb.from('jurados').select('clave,nombre,orden').order('orden');
     if (!r.error && r.data && r.data.length) S.jurados = r.data;
   }
+  // Autorizar ganador está desactivado por el momento. Para reactivarlo, cambia esto a true.
+  const AUTORIZAR_GANADOR_ACTIVO = false;
   const ESTADOS = { postulado: 'Postulado', preseleccionado: 'Preseleccionado', participante: 'Participante', ganador: 'Ganador', rechazado: 'Rechazado' };
   const VISTAS = {
     inicio: ['admin', 'editor'], participantes: ['admin'], calificar: ['admin', 'evaluador'], cursos: ['admin', 'editor'],
@@ -1374,7 +1378,9 @@
       + '<div class="grid2" style="align-items:end"><div class="field"><label for="partEstado">Estado de la postulación</label><select id="partEstado">' + Object.keys(ESTADOS).map(o => '<option value="' + o + '"' + (o === est ? ' selected' : '') + '>' + ESTADOS[o] + '</option>').join('') + '</select></div>'
       + '<div style="display:flex;flex-direction:column;gap:8px">'
       + (est === 'ganador' ? '' : '<button type="button" class="btn ghost" id="btnPreseleccion" style="width:100%;justify-content:center">' + (p.user_id ? 'Reenviar acceso al preseleccionado' : 'Autorizar preseleccionado y enviar acceso') + '</button>')
-      + '<button type="button" class="btn solid" id="btnAutorizar" style="width:100%;justify-content:center">' + (est === 'ganador' && p.user_id ? 'Reenviar acceso al ganador' : 'Autorizar ganador y enviar acceso') + '</button></div></div>'
+      + '<button type="button" class="btn solid" id="btnAutorizar" style="width:100%;justify-content:center"' + (AUTORIZAR_GANADOR_ACTIVO ? '' : ' disabled aria-describedby="avisoGanador"') + '>' + (est === 'ganador' && p.user_id ? 'Reenviar acceso al ganador' : 'Autorizar ganador y enviar acceso') + '</button>'
+      + (AUTORIZAR_GANADOR_ACTIVO ? '' : '<span class="muted" id="avisoGanador" style="font-size:12px">Autorizar ganador está desactivado por el momento.</span>')
+      + '</div></div>'
       + '<p class="muted" style="font-size:12px;margin:8px 0 0"><b>Preseleccionado:</b> crea su cuenta con acceso a los cursos de preseleccionados, marca la postulación como «Preseleccionado» y le envía un correo con un enlace para crear su contraseña. <b>Ganador:</b> la pasa a «Ganador», le da acceso a los cursos de ganadores y le envía su correo de bienvenida. Reenviar genera un enlace nuevo.</p>'
       + '<div class="save-status" id="partStatus" style="margin-top:10px"></div>';
     body += '<div class="sec-title">Correos de esta postulación</div><div id="partCorreos" class="muted" style="font-size:12.5px">Cargando…</div>';
@@ -1404,6 +1410,7 @@
     loadParticipantes();
   }
   async function autorizarGanador(p){
+    if (!AUTORIZAR_GANADOR_ACTIVO) { toast('Autorizar ganador está desactivado por el momento'); return; }
     const txt = p.user_id
       ? '¿Reenviar a ' + p.correo + ' un enlace nuevo para crear su contraseña?'
       : '¿Autorizar a «' + (p.nombre_emprendimiento || p.nombre_completo) + '» como ganador?\n\nSe creará su cuenta de beneficiario y se enviará la bienvenida a ' + p.correo + ' con un enlace para crear su contraseña.';
@@ -2580,7 +2587,7 @@
       admin: [
         ['Participantes y ranking', 'Cada postulación llega aquí apenas se envía, con fecha y hora. «Ver ficha» muestra todas las respuestas, los adjuntos (se abren con un enlace temporal), el detalle del puntaje y las calificaciones de Inngenios y Triple A. El ranking se ordena por el puntaje global; si falta una calificación, aparece como «parcial».'],
         ['Empates y revisión en conjunto', 'Si dos postulaciones tienen el mismo puntaje global, se marcan con «Empate»: registren en la ficha el orden acordado y una nota. Si I y A difieren en más de 25 puntos, se marca «Revisar en conjunto».'],
-        ['Autorizar ganadores', 'En la ficha, «Autorizar ganador y enviar acceso» crea la cuenta del emprendimiento, lo marca como ganador y le envía un correo con un enlace para crear su contraseña. Las credenciales nunca viajan en el correo.'],
+        ['Autorizar ganadores (desactivado por el momento)', 'En la ficha, «Autorizar ganador y enviar acceso» crea la cuenta del emprendimiento, lo marca como ganador y le envía un correo con un enlace para crear su contraseña. Las credenciales nunca viajan en el correo.'],
         ['Equipo y accesos', 'Invita evaluadores (con su entidad: Inngenios o Triple A), editores o administradores. Reciben un enlace que vence en 24 horas; si vence, reenvíalo desde «Correos enviados».'],
         ['Correos enviados', 'Registro de cada correo con su estado. Si alguno falló, el motivo aparece en rojo y puedes reenviarlo.']
       ],
