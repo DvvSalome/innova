@@ -155,7 +155,7 @@ async function correoPostulante(p: Postulacion) {
 }
 
 // Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp.
-const CEREMONIA_FECHA = 'martes 29 de diciembre';
+const CEREMONIA_FECHA = 'Martes 29 de diciembre';
 // Espacios sin salto (\u00A0) en la dirección: así no se parte en dos líneas en el celular.
 const CEREMONIA_LUGAR = 'Sede Prado Triple A · Cra\u00A058\u00A0#\u00A067-09';
 // Hora confirmada por el programa. Si se deja vacía (''), el correo promete confirmarla por correo y WhatsApp
