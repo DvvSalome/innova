@@ -71,6 +71,13 @@ function boton(href: string, texto: string) {
   <p style="font-size:12px;color:#4F697A;margin:0 0 6px">Si el botón no funciona, copia este enlace en tu navegador:<br><span style="word-break:break-all">${esc(href)}</span></p>`;
 }
 
+// WhatsApp guardado como +573001112233 → «+57 300 111 2233» (si el formato es otro, se deja tal cual).
+function telefono(v: unknown) {
+  const s = String(v ?? '').trim();
+  const m = /^\+57(\d{3})(\d{3})(\d{4})$/.exec(s);
+  return m ? `+57 ${m[1]} ${m[2]} ${m[3]}` : s;
+}
+
 async function enviar(opts: {
   tipo: Tipo; para: string; asunto: string; html: string;
   postulacion_id?: string | null; enviado_por?: string | null; datos?: Record<string, unknown>;
@@ -147,26 +154,35 @@ async function correoPostulante(p: Postulacion) {
   return { asunto: 'Recibimos tu postulación a Innova Social 5.0', html };
 }
 
-// Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp. La hora todavía no está definida:
-// el correo promete confirmarla y no inventa ninguna.
+// Ceremonia de reconocimiento a los preseleccionados que pasan a bootcamp.
 const CEREMONIA_FECHA = 'martes 29 de diciembre';
 // Espacios sin salto (\u00A0) en la dirección: así no se parte en dos líneas en el celular.
 const CEREMONIA_LUGAR = 'Sede Prado Triple A · Cra\u00A058\u00A0#\u00A067-09';
+// La hora todavía no está definida. Mientras esté vacía, el correo promete confirmarla y no inventa ninguna;
+// al escribirla aquí (por ejemplo '3:00 p. m.') el correo la muestra junto a la fecha y el lugar.
+const CEREMONIA_HORA = '';
 
 function correoPreseleccionado(p: Postulacion, enlace: string) {
   const html = layout('¡Tu emprendimiento fue preseleccionado!', `
     <p style="font-size:14px;line-height:1.6;margin:0 0 16px">Hola ${esc(String(p.nombre_completo ?? '').split(' ')[0])}, <b>${esc(p.nombre_emprendimiento)}</b> quedó <b>preseleccionado</b> en Innova Social 5.0 y pasa a la fase de formación (bootcamp).</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px"><tr><td style="background:#F2F8FB;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6">
+      <b>¿Qué significa la preselección?</b><br>
+      Que tu postulación pasó la primera revisión y <b>continúa en el proceso</b>. Todavía <b>no es la selección final</b> ni asegura que recibas el acompañamiento o los recursos del programa: esa decisión se toma más adelante, según lo establecido en los términos de referencia de la convocatoria.
+    </td></tr></table>
     <h2 style="font-size:15px;margin:0 0 8px">¿Qué sigue?</h2>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 20px"><tr><td style="background:#F2F8FB;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6">
       Te invitamos a la <b>ceremonia de reconocimiento a los emprendimientos preseleccionados</b> que pasan a la fase de bootcamp.
       <div style="font-size:16px;font-weight:800;margin:8px 0 2px">${CEREMONIA_FECHA}</div>
-      <div style="margin:0 0 8px"><b>Lugar:</b> ${CEREMONIA_LUGAR}</div>
-      La hora te la confirmaremos por correo y WhatsApp.
+      <div style="margin:0 0 2px"><b>Lugar:</b> ${CEREMONIA_LUGAR}</div>
+      <div style="margin:0 0 8px">${CEREMONIA_HORA ? `<b>Hora:</b> ${esc(CEREMONIA_HORA)}` : 'La hora te la confirmaremos por correo y WhatsApp.'}</div>
+      <b>Hay un cupo por emprendimiento:</b> una persona puede asistir en representación del emprendimiento.
     </td></tr></table>
+    <h2 style="font-size:15px;margin:0 0 6px">Datos con los que te vamos a contactar</h2>
+    ${filas([['Emprendimiento', p.nombre_emprendimiento], ['Correo', p.correo], ['WhatsApp', telefono(p.whatsapp)]])}
+    <p style="font-size:14px;line-height:1.6;margin:0 0 18px">Te escribiremos por correo y WhatsApp con las novedades de esta fase. Si alguno de estos datos cambió, responde a este correo y lo actualizamos.</p>
     <p style="font-size:14px;line-height:1.6;margin:0 0 4px">Creamos tu acceso a la plataforma del programa, donde vas a encontrar los cursos y materiales de esta fase. Para entrar, crea tu contraseña con este enlace:</p>
     ${boton(enlace, 'Crear mi contraseña')}
-    <p style="font-size:12px;color:#4F697A;margin:0 0 14px">Por seguridad, el enlace vence en 24 horas. Si vence, pídele al equipo que te lo reenvíe.</p>
-    <p style="font-size:12px;color:#4F697A;margin:0">La selección final de los emprendimientos beneficiarios se define en una etapa posterior del programa.</p>`);
+    <p style="font-size:12px;color:#4F697A;margin:0">Por seguridad, el enlace vence en 24 horas. Si vence, pídele al equipo que te lo reenvíe.</p>`);
   return { asunto: 'Quedaste preseleccionado en Innova Social 5.0: crea tu acceso', html };
 }
 
